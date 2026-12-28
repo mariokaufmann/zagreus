@@ -23,6 +23,7 @@ mod data;
 mod endpoint;
 mod fs;
 mod logger;
+mod shutdown;
 mod websocket;
 
 // The release version when the CI build sets it, e.g. `1.0.1`, else the crate version.
@@ -63,12 +64,20 @@ async fn start_with_config(configuration: ZagreusServerConfig) -> anyhow::Result
     let router =
         endpoint::routes::get_router(&configuration, ws_server.clone(), server_controller.clone())?;
     let addr = SocketAddr::from(([0, 0, 0, 0], server_port));
+    let shutdown_signal =
+        shutdown::shutdown_signal().context("Could not install shutdown signal handlers")?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    axum::serve(listener, router.into_make_service())
-        .await
-        .context("Could not run web server")?;
 
-    Ok(())
+    // Not axum's graceful shutdown: it would wait for the template websockets, which stay open.
+    tokio::select! {
+        result = axum::serve(listener, router.into_make_service()) => {
+            result.context("Could not run web server")
+        }
+        signal = shutdown_signal => {
+            info!("Received {}, shutting down.", signal?);
+            Ok(())
+        }
+    }
 }
 
 fn override_configuration_with_cli_flags(
