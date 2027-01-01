@@ -85,7 +85,7 @@ jobs:
           path: package/${{ matrix.artifact }}.zip
       - name: Log in to Docker Hub
         if: ${{ matrix.label == 'ubuntu-latest' && inputs.push }}
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: mariokaufmann
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
