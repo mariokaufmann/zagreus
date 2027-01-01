@@ -10,8 +10,8 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "cypress": "16.5.0",
+    "cypress": "16.7.0",
     "cypress-log-to-output": "1.1.2",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
